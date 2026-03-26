@@ -172,7 +172,7 @@ def train(train_loader, model, optimizer, epoch, opt, model_name):
     
 if __name__ == '__main__':
     # Initial defaults
-    dataset_name = 'CVC-ColonDB' #'ClinicDB' #'CVC-ColonDB' #'Kvasir' #ETIS-LaribPolypDB' #BCAI-IGH
+    dataset_name = 'ColonDB' #'ClinicDB' #'CVC-ColonDB' #'Kvasir' #ETIS-LaribPolypDB' #BCAI-IGH
     
     parser = argparse.ArgumentParser()
     # network related parameters
