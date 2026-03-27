@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from functools import partial
 
 import math
@@ -84,6 +85,10 @@ class MSDC(nn.Module):
         self.kernel_sizes = kernel_sizes
         self.activation = activation
         self.dw_parallel = dw_parallel
+        self.n_scales = len(kernel_sizes)
+
+        # Learnable weights for weighted summation (initialized to equal)
+        self.scale_weights = nn.Parameter(torch.ones(self.n_scales))
 
         self.dwconvs = nn.ModuleList([
             nn.Sequential(
@@ -160,9 +165,11 @@ class MSCB(nn.Module):
         pout1 = self.pconv1(x)
         msdc_outs = self.msdc(pout1)
         if self.add == True:
+            # Softmax-weighted combination of multi-scale outputs
+            w = F.softmax(self.msdc.scale_weights, dim=0)
             dout = 0
-            for dwout in msdc_outs:
-                dout = dout + dwout
+            for i, dwout in enumerate(msdc_outs):
+                dout = dout + w[i] * dwout
         else:
             dout = torch.cat(msdc_outs, dim=1)
         dout = channel_shuffle(dout, gcd(self.combined_channels,self.out_channels))

@@ -162,6 +162,14 @@ def train(train_loader, model, optimizer, epoch, opt, model_name):
         print(f'Epoch: {epoch}, Dataset: {ds}, Dice: {d_dice:.4f}, IoU: {d_iou:.4f}')
         dict_plot[ds].append(d_dice)
 
+    # Log learned MSDC scale weights
+    for name, param in model.named_parameters():
+        if 'scale_weights' in name:
+            w = F.softmax(param.data, dim=0)
+            weight_str = f'Epoch {epoch} | {name}: raw={[f"{v:.4f}" for v in param.data.tolist()]}, softmax={[f"{v:.4f}" for v in w.tolist()]}'
+            logging.info(weight_str)
+            print(weight_str)
+
     # Check if Best Validation Dice
     if epoch_results['val'] > best:
         logging.info(f"### Best Model Saved (Dice improved from {best:.4f} to {epoch_results['val']:.4f}) ###")
