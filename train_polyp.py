@@ -172,11 +172,11 @@ def train(train_loader, model, optimizer, epoch, opt, model_name):
     
 if __name__ == '__main__':
     # Initial defaults
-    dataset_name = 'ColonDB' #'ClinicDB' #'CVC-ColonDB' #'Kvasir' #ETIS-LaribPolypDB' #BCAI-IGH
+    dataset_name = 'Kvasir' #'ClinicDB' #'CVC-ColonDB' #'Kvasir' #ETIS-LaribPolypDB' #BCAI-IGH
     
     parser = argparse.ArgumentParser()
     # network related parameters
-    parser.add_argument('--encoder', type=str,
+    parser.add_argument('--encoder', type=str,  
                         default='pvt_v2_b2', help='Name of encoder: pvt_v2_b2, pvt_v2_b0, resnet18, resnet34 ...')
     parser.add_argument('--expansion_factor', type=int,
                         default=2, help='expansion factor in MSCB block')
@@ -209,6 +209,7 @@ if __name__ == '__main__':
     parser.add_argument('--train_path', type=str, default=f'./data/polyp/target/{dataset_name}/train/')
     parser.add_argument('--test_path', type=str, default=f'./data/polyp/target/{dataset_name}/')
     parser.add_argument('--train_save', type=str, default='') 
+    parser.add_argument('--use_eca', action='store_true', default=False, help='Replace CAB channel attention with ECA in MSCAM')
     opt = parser.parse_args()
 
     for run in [1]:
@@ -242,8 +243,7 @@ if __name__ == '__main__':
 
         # Build model
         #model = EMCADNet(dw_parallel=dw_parallel, expansion_factor=expansion_factor, add=add, kernel_sizes=kernel_sizes, att_ks=att_ks, activation=activation, encoder=encoder, pretrain=pretrain, head=head, bbox=False, cds=False) # head='SAH'
-        model = EMCADNet(num_classes=1, kernel_sizes=opt.kernel_sizes, expansion_factor=opt.expansion_factor, dw_parallel=not opt.no_dw_parallel, add=not opt.concatenation, lgag_ks=opt.lgag_ks, activation=opt.activation_mscb, encoder=opt.encoder, pretrain= not opt.no_pretrain, pretrained_dir=opt.pretrained_dir)
-
+        model = EMCADNet(num_classes=1, kernel_sizes=opt.kernel_sizes, expansion_factor=opt.expansion_factor, dw_parallel=not opt.no_dw_parallel, add=not opt.concatenation, lgag_ks=opt.lgag_ks, activation=opt.activation_mscb, encoder=opt.encoder, pretrain= not opt.no_pretrain, pretrained_dir=opt.pretrained_dir, use_eca=opt.use_eca)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         '''if torch.cuda.device_count() > 1:
             print("Let's use", torch.cuda.device_count(), "GPUs!")

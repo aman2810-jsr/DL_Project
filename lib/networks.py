@@ -8,7 +8,7 @@ from lib.decoders import EMCAD
 
 
 class EMCADNet(nn.Module):
-    def __init__(self, num_classes=1, kernel_sizes=[1,3,5], expansion_factor=2, dw_parallel=True, add=True, lgag_ks=3, activation='relu', encoder='pvt_v2_b2', pretrain=True, pretrained_dir='./pretrained_pth/pvt/'):
+    def __init__(self, num_classes=1, kernel_sizes=[1,3,5], expansion_factor=2, dw_parallel=True, add=True, lgag_ks=3, activation='relu', encoder='pvt_v2_b2', pretrain=True, pretrained_dir='./pretrained_pth/pvt/', use_eca=False):
         super(EMCADNet, self).__init__()
 
         # conv block to convert single channel to 3 channels
@@ -75,8 +75,7 @@ class EMCADNet(nn.Module):
                      (encoder+' backbone: ', sum([m.numel() for m in self.backbone.parameters()])))
         
         #   decoder initialization
-        self.decoder = EMCAD(channels=channels, kernel_sizes=kernel_sizes, expansion_factor=expansion_factor, dw_parallel=dw_parallel, add=add, lgag_ks=lgag_ks, activation=activation)
-        
+        self.decoder = EMCAD(channels=channels, kernel_sizes=kernel_sizes, expansion_factor=expansion_factor, dw_parallel=dw_parallel, add=add, lgag_ks=lgag_ks, activation=activation, use_eca=use_eca)        
         print('Model %s created, param count: %d' %
                      ('EMCAD decoder: ', sum([m.numel() for m in self.decoder.parameters()])))
              

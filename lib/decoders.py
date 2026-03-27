@@ -287,6 +287,25 @@ class CAB(nn.Module):
         out = avg_out + max_out
         return self.sigmoid(out) 
     
+#   Efficient Channel Attention block (ECA) — replaces CAB
+class ECABlock(nn.Module):
+    def __init__(self, in_channels, gamma=2, b=1):
+        super(ECABlock, self).__init__()
+        # Adaptive 1D conv kernel size based on channel count
+        t = int(abs((math.log(in_channels, 2) + b) / gamma))
+        k = t if t % 2 else t + 1
+
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.conv = nn.Conv1d(1, 1, kernel_size=k, padding=k // 2, bias=False)
+        self.sigmoid = nn.Sigmoid()
+
+    def forward(self, x):
+        y = self.avg_pool(x)                          # (B, C, 1, 1)
+        y = y.squeeze(-1).transpose(-1, -2)           # (B, 1, C)
+        y = self.conv(y)                              # (B, 1, C)
+        y = y.transpose(-1, -2).unsqueeze(-1)         # (B, C, 1, 1)
+        return self.sigmoid(y)
+
 #   Spatial attention block (SAB)
 class SAB(nn.Module):
     def __init__(self, kernel_size=7):
@@ -313,7 +332,7 @@ class SAB(nn.Module):
 
 #   Efficient multi-scale convolutional attention decoding (EMCAD)
 class EMCAD(nn.Module):
-    def __init__(self, channels=[512,320,128,64], kernel_sizes=[1,3,5], expansion_factor=6, dw_parallel=True, add=True, lgag_ks=3, activation='relu6'):
+    def __init__(self, channels=[512,320,128,64], kernel_sizes=[1,3,5], expansion_factor=6, dw_parallel=True, add=True, lgag_ks=3, activation='relu6', use_eca=False):
         super(EMCAD,self).__init__()
         eucb_ks = 3 # kernel size for eucb
         self.mscb4 = MSCBLayer(channels[0], channels[0], n=1, stride=1, kernel_sizes=kernel_sizes, expansion_factor=expansion_factor, dw_parallel=dw_parallel, add=add, activation=activation)
@@ -330,10 +349,11 @@ class EMCAD(nn.Module):
         self.lgag1 = LGAG(F_g=channels[3], F_l=channels[3], F_int=int(channels[3]/2), kernel_size=lgag_ks, groups=int(channels[3]/2))
         self.mscb1 = MSCBLayer(channels[3], channels[3], n=1, stride=1, kernel_sizes=kernel_sizes, expansion_factor=expansion_factor, dw_parallel=dw_parallel, add=add, activation=activation)
         
-        self.cab4 = CAB(channels[0])
-        self.cab3 = CAB(channels[1])
-        self.cab2 = CAB(channels[2])
-        self.cab1 = CAB(channels[3])
+        _attn = ECABlock if use_eca else CAB
+        self.cab4 = _attn(channels[0])
+        self.cab3 = _attn(channels[1])
+        self.cab2 = _attn(channels[2])
+        self.cab1 = _attn(channels[3])
         
         self.sab = SAB()
        
